@@ -912,7 +912,13 @@ export abstract class Protocol<ContextT extends BaseContext> {
                     `'${method}' is not a spec request method; pass schemas as the second argument to setRequestHandler().`
                 );
             }
-            stored = (request, ctx) => Promise.resolve(schemasOrHandler(schema.parse(request), ctx));
+            stored = (request, ctx) => {
+                const parsed = schema.safeParse(request);
+                if (!parsed.success) {
+                    throw new ProtocolError(ProtocolErrorCode.InvalidParams, `Invalid params for ${method}: ${parsed.error}`);
+                }
+                return Promise.resolve(schemasOrHandler(parsed.data, ctx));
+            };
         } else if (maybeHandler) {
             stored = async (request, ctx) => {
                 const userParams = { ...request.params };
